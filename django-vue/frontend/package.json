@@ -13,13 +13,14 @@
     "format": "prettier --write src/"
   },
   "dependencies": {
-    "@lucide/vue": "^1.23.0",
+    "@lucide/vue": "^1.75.0",
     "@tailwindcss/vite": "^4.1.12",
-    "@vueuse/core": "^14.3.0",
+    "@vueuse/core": "^14.4.0",
     "axios": "^1.11.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "reka-ui": "^2.10.1",
+    "cn": "^0.5.2",
+    "reka-ui": "^2.11.0",
     "shadcn-vue": "^2.9.0",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.1.12",
