@@ -4,7 +4,7 @@
       <p class="text-base font-semibold text-navy">Map</p>
       <span class="text-xs text-gray-400">{{ activities.length }} stops</span>
     </div>
-    <div ref="mapEl" class="w-full h-56 rounded-lg bg-gray-100"></div>
+    <img v-if="mapUrl" :src="mapUrl" alt="Activity route map" class="rounded-lg" />
   </div>
 </template>
 
@@ -12,11 +12,11 @@
 import { ref, onMounted, watch } from 'vue'
 import axios from 'axios'
 
-const props = defineProps({ code: String })
 
-const mapEl = ref(null)
+const GEOAPIFY_KEY = import.meta.env.VITE_GEOAPIFY_API_KEY
+const props = defineProps({ code: String })
 const activities = ref([])
-let map = null
+const mapUrl = ref('')
 
 async function fetchActivities() {
   try {
@@ -30,54 +30,19 @@ async function fetchActivities() {
 }
 
 function initMap() {
-    
-  if (!mapEl.value || activities.value.length === 0) return
+  const url = new URL("https://maps.geoapify.com/v1/staticmap?");
+  url.searchParams.set('apiKey', GEOAPIFY_KEY);
+  url.searchParams.set('style', 'osm-bright');
 
-  const center = { lat: activities.value[0].lat, lng: activities.value[0].lng }
-
-  map = new google.maps.Map(mapEl.value, {
-    center,
-    zoom: 13,
-    disableDefaultUI: true,
-    zoomControl: true,
+  const markersParam = activities.value
+  .map((activity, index) => {
+    return `lonlat:${activity.lng},${activity.lat};type:circle;text:${index + 1}`
   })
+  .join('|')
 
-  activities.value.forEach((activity, index) => {
-    const marker = new google.maps.Marker({
-      position: { lat: activity.lat, lng: activity.lng },
-      map,
-      title: activity.name,
-      label: {
-        text: String(index + 1),
-        color: '#fff',
-        fontSize: '12px',
-        fontWeight: '500',
-      },
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        fillColor: '#f97316',
-        fillOpacity: 1,
-        strokeColor: '#fff',
-        strokeWeight: 2,
-        scale: 14,
-      },
-    })
-
-    const infoWindow = new google.maps.InfoWindow({
-      content: `<div style="font-size:13px;font-weight:500">${activity.name}</div><div style="font-size:11px;color:#6b7280">${activity.start_time.slice(0,5)}</div>`,
-    })
-
-    marker.addListener('click', () => {
-      infoWindow.open(map, marker)
-    })
-  })
-
-  // fit map to all markers
-  if (activities.value.length > 1) {
-    const bounds = new google.maps.LatLngBounds()
-    activities.value.forEach(a => bounds.extend({ lat: a.lat, lng: a.lng }))
-    map.fitBounds(bounds)
-  }
+  url.searchParams.set('marker', markersParam);
+  
+  mapUrl.value = url.toString();
 }
 
 onMounted(() => {
