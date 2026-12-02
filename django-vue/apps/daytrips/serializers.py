@@ -35,3 +35,22 @@ class DaytripSerializer(serializers.ModelSerializer):
     class Meta:
         model = Daytrip
         fields = "__all__"
+
+class PlanRequestSerializer(serializers.Serializer):
+    day_start_min = serializers.IntegerField(min_value=0, max_value=1439, default=540)
+    day_end_min = serializers.IntegerField(min_value=1, max_value=1440, default=1260)
+    speed_kmh = serializers.FloatField(min_value=1, max_value=130, default=30)
+    start_activity_id = serializers.IntegerField(required=False)
+    apply = serializers.BooleanField(default=False)
+
+    def validate(self, data):
+        opens = data["day_start_min"]
+        closes = data["day_end_min"]
+
+        if closes <= opens:
+            raise serializers.ValidationError(
+                {"day_end_min": "Day end time must be after day start time."}
+            )
+        
+        return data
+    

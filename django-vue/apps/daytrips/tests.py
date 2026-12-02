@@ -1,5 +1,10 @@
 from django.test import SimpleTestCase
 from apps.daytrips import planner
+from rest_framework.test import APITestCase
+from .models import Daytrip
+from .models import Activity
+from rest_framework import status
+from datetime import time
 
 class DistanceMatrixTests(SimpleTestCase):
     def line_stops(self):
@@ -479,3 +484,108 @@ class TimeHelperTests(SimpleTestCase):
         self.assertEqual(planner.time_to_minutes(time(9, 30)), 570)
         self.assertIsNone(planner.time_to_minutes(None))
         self.assertEqual(planner.minutes_to_time(570), time(9, 30))
+
+class PlanViewTests(APITestCase):
+    def setUp(self):
+        self.trip = Daytrip.objects.create(title="TEST", date="2022-10-20")
+        self.a = Activity.objects.create(daytrip=self.trip, name="A", lat=0.00, lng=0.0)
+        self.b = Activity.objects.create(daytrip=self.trip, name="B", lat=0.00, lng=0.01)
+        self.c = Activity.objects.create(daytrip=self.trip, name="C", lat=0.00, lng=0.02)
+        self.url = f"/api/daytrips/{self.trip.code}/plan/"
+
+    def test_plan_ordered_not_saved(self):
+        data = {}
+        response = self.client.post(self.url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([e["name"] for e in response.data["plan"]], ['C', 'B', 'A'])
+        self.assertEqual(response.data['finish'], 726)
+        self.assertEqual(response.data['applied'], False)
+
+        self.a.refresh_from_db()
+        self.assertIsNone(self.a.start_time)
+
+
+    def test_apply_saves_start_times(self):
+        data = {"apply": True}
+
+        response = self.client.post(self.url, data, format='json')
+
+        self.a.refresh_from_db()
+        self.b.refresh_from_db()
+        self.c.refresh_from_db()
+
+        self.assertEqual(self.c.start_time, time(9, 0))
+        self.assertEqual(self.b.start_time, time(10, 3))
+        self.assertEqual(self.a.start_time, time(11, 6))
+
+    def test_activities_no_lat_skipped(self):
+        self.d = Activity.objects.create(daytrip=self.trip, name="D")
+
+        data = {}
+        response = self.client.post(self.url, data, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["skipped"], [{"id": self.d.id, "name": "D"}])
+        self.assertEqual(len(response.data["plan"]), 3)
+        
+    def test_opening_hours_respected(self):
+        self.b.opens_at = time(12, 0)
+        self.b.save()
+        
+        data = {}
+        response = self.client.post(self.url, data, format='json')
+        
+        entry = next(e for e in response.data["plan"] if e["id"] == self.b.id)
+        self.assertGreaterEqual(entry["start_time"], 720)
+
+    def test_unknown_trip_code(self):
+        self.url = "/api/daytrips/DOESNOTEXIST/plan/"
+        data = {}
+        response = self.client.post(self.url, data, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_bad_options_rejected(self):
+        data = {"day_end_min": 500}
+        response = self.client.post(self.url, data, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_too_many_stops(self):
+        activities = [
+            Activity(
+                daytrip=self.trip,
+                name=f"Activity {i}",
+                lat=0.00 + (i * 0.01),
+                lng=0.00 + (i * 0.01),
+            )
+        for i in range(51)
+        ]
+
+        self.activities = Activity.objects.bulk_create(activities)
+
+        data = {}
+        response = self.client.post(self.url, data, format='json')
+        
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_dropped_activites_keep_time(self):
+        # The day is 540 to 600, so only one 60-minute stop fits. All three tie on score,
+        # and the first one created (A) wins. B and C are dropped.
+        self.c.start_time = time(15, 0)
+        self.c.save()
+
+        response = self.client.post(
+            self.url, {"day_end_min": 600, "apply": True}, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            sorted(d["id"] for d in response.data["dropped"]),
+            sorted([self.b.id, self.c.id]),
+        )
+
+        self.a.refresh_from_db()
+        self.c.refresh_from_db()
+        self.assertEqual(self.a.start_time, time(9, 0))   # apply really ran
+        self.assertEqual(self.c.start_time, time(15, 0))  # the dropped one is untouched
