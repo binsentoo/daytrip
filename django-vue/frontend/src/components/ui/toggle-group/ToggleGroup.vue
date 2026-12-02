@@ -1,8 +1,8 @@
 <script setup>
 import { reactiveOmit } from "@vueuse/core";
+import { cn } from "cn";
 import { ToggleGroupRoot, useForwardPropsEmits } from "reka-ui";
 import { provide } from "vue";
-import { cn } from "@/lib/utils";
 
 const props = defineProps({
   rovingFocus: { type: Boolean, required: false },
@@ -17,7 +17,11 @@ const props = defineProps({
   type: { type: String, required: false },
   modelValue: { type: null, required: false },
   defaultValue: { type: null, required: false },
-  class: { type: null, required: false },
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
   variant: { type: null, required: false },
   size: { type: null, required: false },
   spacing: { type: Number, required: false, default: 0 },
@@ -42,9 +46,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
     :data-size="size"
     :data-variant="variant"
     :data-spacing="spacing"
-    :style="{
-      '--gap': spacing,
-    }"
+    :style="{ '--gap': spacing }"
     v-bind="forwarded"
     :class="
       cn(

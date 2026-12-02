@@ -1,8 +1,8 @@
 <script setup>
 import { reactiveOmit } from "@vueuse/core";
+import { cn } from "cn";
 import { ToggleGroupItem, useForwardProps } from "reka-ui";
 import { inject } from "vue";
-import { cn } from "@/lib/utils";
 import { toggleVariants } from '@/components/ui/toggle';
 
 const props = defineProps({
@@ -10,7 +10,11 @@ const props = defineProps({
   disabled: { type: Boolean, required: false },
   asChild: { type: Boolean, required: false },
   as: { type: null, required: false },
-  class: { type: null, required: false },
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
   variant: { type: null, required: false },
   size: { type: null, required: false },
 });
