@@ -14,13 +14,17 @@ const code = ref(route.params.code)
 </script>
 
 <template>
-  <div class="bg-gradient-to-br from-page-yellow to-page-yellow-dark flex flex-col h-screen">
+  <div class="bg-gradient-to-br from-page-yellow to-page-yellow-dark flex flex-col min-h-screen">
     <HeaderComp />
-    <div class="grid grid-cols-1 md:grid-cols-[300px_1fr_1fr] md:grid-rows-2 flex-1 gap-3 md:gap-8 py-6 px-2 md:px-10 items-start">
+    <div class="px-2 md:px-10 pt-3">
       <TripOverview :code="code" />
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-[10fr_300px] flex-1 gap-3 md:gap-8 py-6 px-2 md:px-10 items-start">
       <LocationLister :code="code" />
-      <AddAttendees :code="code" />
-      <MapComp :code="code" />
+      <div class="flex flex-col gap-3 md:gap-8 md:sticky md:top-6">
+        <AddAttendees :code="code" />
+        <MapComp :code="code" />
+      </div>
     </div>
   </div>
 </template>
