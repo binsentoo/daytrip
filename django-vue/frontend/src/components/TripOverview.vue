@@ -8,22 +8,8 @@
             <i class="ti ti-pencil text-base"></i>
         </button>
       </div>
-      <Badge> {{ day }} · {{ dateTime }}</Badge>
+      <Badge> {{ day }} · {{ dateTime }} · INVITE CODE: {{ code }}</Badge>
       <div class="bg-gray-50 border-l-5 border-brand-orange rounded-r-lg p-4 text-gray-700 leading-relaxed shadow-sm my-4"> {{ description }}</div>
-      <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
-        <span class="text-xs font-medium text-gray-400 uppercase tracking-wide">Invite code</span>
-        <span class="text-sm font-semibold text-navy font-mono tracking-widest">{{ code }}</span>
-      </div>
-      <Field class="mt-5" orientation="horizontal">
-        <div class="flex flex-1 flex-col gap-2">
-          <FieldLabel for="day-starts">Day starts</FieldLabel>
-          <Input id="" type="time" />
-        </div>
-        <div class="flex flex-1 flex-col gap-2">
-          <FieldLabel for="day-ends">Day ends</FieldLabel>
-          <Input id="" type="time" />
-        </div>
-      </Field>
     </template>
     <!-- edit state -->
     <template v-else>
